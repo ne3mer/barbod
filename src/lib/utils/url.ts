@@ -34,7 +34,7 @@ export async function getCanonicalSiteUrl(): Promise<string> {
     return `https://${process.env.VERCEL_URL.replace(/\/$/, "")}`;
   }
   if (process.env.NODE_ENV === "production") {
-    return "https://barbod-gold.vercel.app";
+    return "https://barbodbarber.com";
   }
   return "http://localhost:3000";
 }

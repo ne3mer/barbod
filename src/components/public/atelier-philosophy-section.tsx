@@ -1,14 +1,16 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element */
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { Scissors, Flame, Coffee, Armchair, ArrowRight, ShieldCheck } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/context";
+import type { Language } from "@/lib/i18n/translations";
 import { Button } from "@/components/ui/button";
 
-export function AtelierPhilosophySection() {
-  const { lang } = useLanguage();
+export function AtelierPhilosophySection({ langOverride }: { langOverride?: Language }) {
+  const { lang: ctxLang } = useLanguage();
+  const lang = langOverride ?? ctxLang;
 
   const pillars = [
     {
@@ -120,10 +122,12 @@ export function AtelierPhilosophySection() {
       {/* Visual Atmosphere Showcase */}
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="relative aspect-4/3 rounded-sm overflow-hidden border border-white/10 bg-card group">
-          <img
+          <Image
             src="https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1200&q=80"
-            alt="Barbod Barber Interior Atmosphere"
-            className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
+            alt="Barbod Barber Atelier interior in Budapest"
+            fill
+            sizes="(max-width: 640px) 100vw, 33vw"
+            className="object-cover transition-transform duration-700 group-hover:scale-105"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent p-4 flex items-end">
             <span className="text-xs font-serif text-white tracking-widest uppercase">
@@ -133,10 +137,12 @@ export function AtelierPhilosophySection() {
         </div>
 
         <div className="relative aspect-4/3 rounded-sm overflow-hidden border border-white/10 bg-card group">
-          <img
+          <Image
             src="https://images.unsplash.com/photo-1532710093739-9470acff878f?auto=format&fit=crop&w=1200&q=80"
-            alt="Handcrafted Barber Shears and Equipment"
-            className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
+            alt="Handcrafted Japanese barber shears and grooming tools"
+            fill
+            sizes="(max-width: 640px) 100vw, 33vw"
+            className="object-cover transition-transform duration-700 group-hover:scale-105"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent p-4 flex items-end">
             <span className="text-xs font-serif text-white tracking-widest uppercase">
@@ -146,10 +152,12 @@ export function AtelierPhilosophySection() {
         </div>
 
         <div className="relative aspect-4/3 rounded-sm overflow-hidden border border-white/10 bg-card group">
-          <img
+          <Image
             src="https://images.unsplash.com/photo-1512690459411-b9245aed614b?auto=format&fit=crop&w=1200&q=80"
-            alt="Restored Leather Belmont Chair"
-            className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
+            alt="Restored vintage Belmont leather barber chair"
+            fill
+            sizes="(max-width: 640px) 100vw, 33vw"
+            className="object-cover transition-transform duration-700 group-hover:scale-105"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent p-4 flex items-end">
             <span className="text-xs font-serif text-white tracking-widest uppercase">

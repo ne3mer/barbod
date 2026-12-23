@@ -4,13 +4,15 @@ import * as React from "react";
 import Link from "next/link";
 import { Star, CheckCircle2, Quote, ArrowRight, Sparkles } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/context";
+import type { Language } from "@/lib/i18n/translations";
 import { DEMO_REVIEWS, DEMO_BUSINESS } from "@/lib/config/demo-content";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
-export function ClientReviewsSection() {
-  const { lang } = useLanguage();
-  const [filterRating, setFilterRating] = React.useState<number | "all">("all");
+export function ClientReviewsSection({ langOverride }: { langOverride?: Language }) {
+  const { lang: ctxLang } = useLanguage();
+  const lang = langOverride ?? ctxLang;
+  const [filterRating] = React.useState<number | "all">("all");
 
   const reviews = React.useMemo(() => {
     if (filterRating === "all") return DEMO_REVIEWS;
@@ -74,7 +76,7 @@ export function ClientReviewsSection() {
           const serviceName = lang === "hu" ? rev.serviceNameHu : rev.serviceNameEn;
 
           return (
-            <div
+            <article
               key={rev.id}
               className="group relative flex flex-col justify-between rounded-sm border border-white/10 bg-card p-6 hover:border-primary/40 transition-all duration-300 shadow-md"
             >
@@ -107,9 +109,9 @@ export function ClientReviewsSection() {
               {/* Footer: Author Info & Service Metadata */}
               <div className="pt-5 mt-5 border-t border-white/10 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <h4 className="text-sm font-medium font-serif text-foreground truncate">
+                  <h3 className="text-sm font-medium font-serif text-foreground truncate">
                     {rev.authorName}
-                  </h4>
+                  </h3>
                   <p className="text-[11px] font-mono text-muted-foreground truncate">
                     {rev.origin}
                   </p>
@@ -125,7 +127,7 @@ export function ClientReviewsSection() {
                   </span>
                 </div>
               </div>
-            </div>
+            </article>
           );
         })}
       </div>

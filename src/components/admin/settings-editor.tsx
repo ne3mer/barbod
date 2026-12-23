@@ -28,18 +28,6 @@ export function SettingsEditor({ business }: { business: AdminBusiness }) {
   const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
 
-  // Sync state when incoming business prop changes
-  React.useEffect(() => {
-    setName(business.name);
-    setDescEn(business.description_en ?? "");
-    setDescHu(business.description_hu ?? "");
-    setPhone(business.phone ?? "");
-    setEmail(business.email ?? "");
-    setAddress(business.address ?? "");
-    setInstagramUrl(business.instagram_url ?? "");
-    setLogoUrl(business.logo_url ?? "");
-  }, [business]);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);

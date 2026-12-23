@@ -1,7 +1,7 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element */
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   Scissors,
@@ -15,7 +15,6 @@ import {
   Star,
   Clock,
   Sparkles,
-  CheckCircle2,
   Navigation,
 } from "lucide-react";
 
@@ -31,12 +30,17 @@ import { AtelierInstagramFeed } from "@/components/public/atelier-instagram-feed
 import { AtelierPhilosophySection } from "@/components/public/atelier-philosophy-section";
 import { ClientReviewsSection } from "@/components/public/client-reviews-section";
 import { useLanguage } from "@/lib/i18n/context";
-import { getLocalizedField } from "@/lib/i18n/translations";
+import {
+  type Language,
+  getLocalizedField,
+  translations,
+} from "@/lib/i18n/translations";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DEMO_BUSINESS, DEMO_SERVICES } from "@/lib/config/demo-content";
 import { formatDualPrice } from "@/lib/pricing";
+import { isOptimizableImageUrl } from "@/lib/seo/config";
 
 interface PublicHomeProps {
   business: PublicBusiness;
@@ -45,6 +49,7 @@ interface PublicHomeProps {
   portfolio: PublicPortfolioItem[];
   workingHours: PublicWorkingHours[];
   instagramItems?: InstagramMediaItem[];
+  initialLang?: Language;
 }
 
 const DAY_NAMES: Record<number, { en: string; hu: string }> = {
@@ -66,21 +71,28 @@ export function PublicHome({
   portfolio,
   workingHours,
   instagramItems = [],
+  initialLang = "en",
 }: PublicHomeProps) {
-  const { lang, t } = useLanguage();
-  const [selectedBarberFilter, setSelectedBarberFilter] = React.useState<string>("all");
+  const { lang: ctxLang, isHydrated } = useLanguage();
+  const lang: Language = isHydrated ? ctxLang : initialLang;
+  const t = translations[lang] || translations.en;
+  const [selectedBarberFilter] = React.useState<string>("all");
   const [selectedCategory, setSelectedCategory] = React.useState<string>("all");
   const [selectedServiceCategory, setSelectedServiceCategory] = React.useState<string>("all");
-  const [lightboxImg, setLightboxImg] = React.useState<string | null>(null);
+  const [lightboxImg, setLightboxImg] = React.useState<{ url: string; alt: string } | null>(null);
 
-  const getPublicUrl = (path: string) => {
+  const getPublicUrl = React.useCallback((path: string) => {
     if (!path) return "";
     if (path.startsWith("http://") || path.startsWith("https://")) {
       return path;
     }
+    const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "");
+    if (baseUrl) {
+      return `${baseUrl}/storage/v1/object/public/portfolio/${path.replace(/^\/+/, "")}`;
+    }
     const supabase = createClient();
     return supabase.storage.from("portfolio").getPublicUrl(path).data.publicUrl;
-  };
+  }, []);
 
   const currentAddress = business.address?.trim() || DEMO_BUSINESS.address;
   const currentPhone = business.phone?.trim() || DEMO_BUSINESS.phone;
@@ -121,6 +133,17 @@ export function PublicHome({
       return true;
     });
   }, [services, selectedServiceCategory]);
+
+  const heroHoursSummary = React.useMemo(() => {
+    const active = workingHours.filter((wh) => wh.is_active);
+    if (active.length === 0) return "Mon–Fri 09:00–20:00";
+    const first = active[0];
+    const start = first.start_time.slice(0, 5);
+    const end = first.end_time.slice(0, 5);
+    return lang === "hu"
+      ? `Nyitva: ${start}–${end}`
+      : `Open ${start}–${end}`;
+  }, [workingHours, lang]);
 
   const heroFeaturedImage =
     portfolio.length > 0 && portfolio[0]?.image_path
@@ -185,7 +208,7 @@ export function PublicHome({
                 <div className="hidden sm:block h-3.5 w-px bg-white/10" />
                 <div className="flex items-center gap-1.5">
                   <Clock className="size-3.5 text-primary" />
-                  <span>Mon–Fri 09:00–20:00</span>
+                  <span>{heroHoursSummary}</span>
                 </div>
               </div>
             </div>
@@ -193,11 +216,17 @@ export function PublicHome({
             {/* Right 5-Cols */}
             <div className="lg:col-span-5 relative">
               <div className="relative aspect-4/5 overflow-hidden rounded-sm border border-white/15 bg-card p-2 shadow-2xl">
-                <img
-                  src={heroFeaturedImage}
-                  alt="Barbod Barber Craft"
-                  className="h-full w-full object-cover transition-transform duration-700 hover:scale-[1.02]"
-                />
+                <div className="relative h-full w-full overflow-hidden">
+                  <Image
+                    src={heroFeaturedImage}
+                    alt={`${business.name} — bespoke haircut and barbering craft in Budapest`}
+                    fill
+                    preload
+                    sizes="(max-width: 1024px) 100vw, 42vw"
+                    unoptimized={!isOptimizableImageUrl(heroFeaturedImage)}
+                    className="object-cover transition-transform duration-700 hover:scale-[1.02]"
+                  />
+                </div>
                 <div className="absolute inset-4 border border-white/10 pointer-events-none" />
                 <div className="absolute bottom-6 left-6 right-6 p-4 rounded-sm bg-black/80 backdrop-blur-md border border-white/10 text-white flex items-center justify-between">
                   <div>
@@ -220,7 +249,7 @@ export function PublicHome({
       </section>
 
       {/* 2. THE ATELIER PHILOSOPHY & CRAFT PILLARS */}
-      <AtelierPhilosophySection />
+      <AtelierPhilosophySection langOverride={lang} />
 
       {/* 3. MEET THE BARBERS / TEAM SECTION */}
       <section id="barbers" className="mx-auto max-w-7xl px-4 sm:px-6 w-full scroll-mt-24 space-y-12">
@@ -261,17 +290,20 @@ export function PublicHome({
               : ["Beard Sculpting", "Hot Towel Shave", "Beard Fade"];
 
             return (
-              <div
+              <article
                 key={barber.id}
                 className="group rounded-sm border border-white/10 bg-card p-6 sm:p-7 flex flex-col justify-between hover:border-primary/50 transition-all duration-300 shadow-xl"
               >
                 <div className="space-y-5">
                   <div className="relative aspect-4/5 rounded-sm overflow-hidden border border-white/10 bg-white/5">
                     {barber.profile_photo_url ? (
-                      <img
+                      <Image
                         src={barber.profile_photo_url}
-                        alt={barber.name}
-                        className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        alt={`${barber.name} — ${role} at ${business.name}, Budapest`}
+                        fill
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                        unoptimized={!isOptimizableImageUrl(barber.profile_photo_url)}
+                        className="object-cover transition-transform duration-700 group-hover:scale-105"
                       />
                     ) : (
                       <div className="size-full flex flex-col items-center justify-center text-muted-foreground/40">
@@ -322,7 +354,7 @@ export function PublicHome({
                     </Button>
                   </Link>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
@@ -457,7 +489,7 @@ export function PublicHome({
               <p className="text-xs sm:text-sm text-muted-foreground font-light max-w-xl">
                 {lang === "hu"
                   ? "Válogatás az atelierben készült legfrissebb prémium frizurákból és szakállakból."
-                  : "A curated curation of precision tapers, bespoke scissor silhouettes, and sculpted beard profiles."}
+                  : "A curated selection of precision tapers, bespoke scissor silhouettes, and sculpted beard profiles."}
               </p>
             </div>
 
@@ -502,16 +534,29 @@ export function PublicHome({
                   ? "lg:col-span-4 aspect-4/3 lg:aspect-auto"
                   : "lg:col-span-4 aspect-4/3";
 
+              const imageAlt = title
+                ? `${title}${barberName ? ` by ${barberName}` : ""} — ${business.name} Budapest`
+                : `${item.category || "Haircut"} showcase${barberName ? ` by ${barberName}` : ""} at ${business.name} Budapest`;
+              const sizes =
+                idx === 0
+                  ? "(max-width: 1024px) 100vw, 66vw"
+                  : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw";
+
               return (
-                <div
+                <button
                   key={item.id}
-                  onClick={() => setLightboxImg(url)}
-                  className={`group relative overflow-hidden rounded-sm border border-white/10 bg-card cursor-pointer shadow-sm ${colSpanClass}`}
+                  type="button"
+                  onClick={() => setLightboxImg({ url, alt: imageAlt })}
+                  aria-label={`View larger image: ${imageAlt}`}
+                  className={`group relative overflow-hidden rounded-sm border border-white/10 bg-card cursor-pointer shadow-sm text-left ${colSpanClass}`}
                 >
-                  <img
+                  <Image
                     src={url}
-                    alt={title || "Portfolio showcase"}
-                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                    alt={imageAlt}
+                    fill
+                    sizes={sizes}
+                    unoptimized={!isOptimizableImageUrl(url)}
+                    className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 p-6 flex flex-col justify-end">
                     {title && (
@@ -532,7 +577,7 @@ export function PublicHome({
                       )}
                     </div>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
@@ -541,24 +586,35 @@ export function PublicHome({
 
       {/* Lightbox Modal */}
       {lightboxImg && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-md animate-in fade-in">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={lightboxImg.alt}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-md animate-in fade-in"
+        >
           <button
             type="button"
             onClick={() => setLightboxImg(null)}
+            aria-label="Close image preview"
             className="absolute top-6 right-6 rounded-full bg-white/10 p-2 text-white hover:bg-white/20 transition-colors"
           >
             <X className="size-6" />
           </button>
-          <img
-            src={lightboxImg}
-            alt="Enlarged view"
-            className="max-h-[85vh] max-w-[90vw] object-contain rounded-sm border border-white/20 shadow-2xl"
-          />
+          <div className="relative h-[85vh] w-[90vw]">
+            <Image
+              src={lightboxImg.url}
+              alt={lightboxImg.alt}
+              fill
+              sizes="90vw"
+              unoptimized={!isOptimizableImageUrl(lightboxImg.url)}
+              className="object-contain rounded-sm"
+            />
+          </div>
         </div>
       )}
 
       {/* 6. CLIENT REVIEWS & SOCIAL PROOF */}
-      <ClientReviewsSection />
+      <ClientReviewsSection langOverride={lang} />
 
       {/* 7. OPENING HOURS & BUDAPEST LOCATION */}
       <section id="hours" className="mx-auto max-w-7xl px-4 sm:px-6 w-full scroll-mt-24">
@@ -570,9 +626,9 @@ export function PublicHome({
                 <Clock className="size-3.5" />
                 <span>{lang === "hu" ? "NYITVATARTÁS" : "HOURS & SCHEDULE"}</span>
               </div>
-              <h3 className="text-3xl font-normal tracking-tight text-foreground font-serif">
+              <h2 className="text-3xl font-normal tracking-tight text-foreground font-serif">
                 {t.hoursTitle}
-              </h3>
+              </h2>
               <p className="text-xs text-muted-foreground font-light">
                 {lang === "hu"
                   ? "Időpontjaink előre foglalhatók online a garantált várakozásmentes kiszolgálásért."
@@ -627,9 +683,9 @@ export function PublicHome({
                 <Navigation className="size-3.5" />
                 <span>{currentAddress}</span>
               </div>
-              <h3 className="text-3xl font-normal tracking-tight text-foreground font-serif">
+              <h2 className="text-3xl font-normal tracking-tight text-foreground font-serif">
                 {t.locationTitle}
-              </h3>
+              </h2>
               <p className="text-xs text-muted-foreground font-light">
                 {lang === "hu"
                   ? `Látogasson el hozzánk: ${currentAddress}`
@@ -637,7 +693,7 @@ export function PublicHome({
               </p>
             </div>
 
-            <div className="space-y-5 text-sm">
+            <address className="not-italic space-y-5 text-sm">
               <div className="flex items-start gap-4 p-4 rounded-sm border border-white/10 bg-card">
                 <div className="p-2.5 rounded-sm bg-primary/10 text-primary border border-primary/20 shrink-0">
                   <MapPin className="size-4" />
@@ -688,7 +744,7 @@ export function PublicHome({
                 <a
                   href={googleMapsUrl}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="w-full"
                 >
                   <Button variant="outline" className="w-full gap-2 text-xs uppercase tracking-wider font-semibold border-white/15 hover:bg-white/5">
@@ -698,7 +754,7 @@ export function PublicHome({
                   </Button>
                 </a>
               </div>
-            </div>
+            </address>
 
             <div className="pt-2">
               <Link href="/book">
@@ -713,7 +769,7 @@ export function PublicHome({
       </section>
 
       {/* 8. FROM THE ATELIER - REAL-TIME INSTAGRAM FEED */}
-      <AtelierInstagramFeed items={instagramItems} />
+      <AtelierInstagramFeed items={instagramItems} langOverride={lang} />
 
       {/* 9. FINAL EDITORIAL BOOKING CTA */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 w-full min-w-0">

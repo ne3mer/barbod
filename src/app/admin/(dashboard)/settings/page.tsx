@@ -16,7 +16,7 @@ export default async function AdminSettingsPage() {
 
   return (
     <div className="space-y-8">
-      <SettingsEditor business={context.business} />
+      <SettingsEditor key={context.business.updated_at} business={context.business} />
       <OwnerAccountEmailCard currentEmail={context.user.email ?? ""} />
     </div>
   );

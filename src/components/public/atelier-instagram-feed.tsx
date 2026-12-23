@@ -1,18 +1,22 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element */
 import * as React from "react";
+import Image from "next/image";
 import { ExternalLink, Play } from "lucide-react";
 import { InstagramIcon } from "@/components/ui/icons";
 import type { InstagramMediaItem } from "@/lib/instagram/types";
 import { useLanguage } from "@/lib/i18n/context";
+import type { Language } from "@/lib/i18n/translations";
+import { isOptimizableImageUrl } from "@/lib/seo/config";
 
 interface AtelierInstagramFeedProps {
   items: InstagramMediaItem[];
+  langOverride?: Language;
 }
 
-export function AtelierInstagramFeed({ items }: AtelierInstagramFeedProps) {
-  const { lang } = useLanguage();
+export function AtelierInstagramFeed({ items, langOverride }: AtelierInstagramFeedProps) {
+  const { lang: ctxLang } = useLanguage();
+  const lang = langOverride ?? ctxLang;
   const displayItems = items.length > 0 ? items.slice(0, 6) : [];
 
   const tTitle = lang === "hu" ? "AZ ATELIERBŐL" : "FROM THE ATELIER";
@@ -84,11 +88,13 @@ export function AtelierInstagramFeed({ items }: AtelierInstagramFeedProps) {
               className={`group relative overflow-hidden rounded-sm border border-white/10 bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all duration-300 ${colSpanClass}`}
             >
               {/* Media Container */}
-              <img
+              <Image
                 src={item.media_url}
-                alt={item.caption || "Barbod Barber Instagram post"}
-                loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                alt={item.caption || "Barbod Barber Budapest haircut showcase on Instagram"}
+                fill
+                sizes={idx === 0 ? "(max-width: 1024px) 58vw, 55vw" : "(max-width: 1024px) 42vw, 33vw"}
+                unoptimized={!isOptimizableImageUrl(item.media_url)}
+                className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
               />
 
               {/* REEL Badge */}
@@ -147,11 +153,13 @@ export function AtelierInstagramFeed({ items }: AtelierInstagramFeedProps) {
                 rel="noreferrer"
                 className="snap-center shrink-0 w-[78vw] max-w-[290px] aspect-4/5 relative rounded-sm border border-white/15 bg-card overflow-hidden group shadow-lg"
               >
-                <img
+                <Image
                   src={item.media_url}
-                  alt={item.caption || "Barbod Barber Instagram media"}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  alt={item.caption || "Barbod Barber Budapest haircut showcase on Instagram"}
+                  fill
+                  sizes="290px"
+                  unoptimized={!isOptimizableImageUrl(item.media_url)}
+                  className="object-cover transition-transform duration-500 group-hover:scale-105"
                 />
 
                 {/* REEL Badge */}

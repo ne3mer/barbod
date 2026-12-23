@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -21,7 +22,12 @@ import {
 import type { PublicBusiness, PublicBarber, PublicService } from "@/lib/public/business";
 import type { AvailableSlot } from "@/lib/booking/availability";
 import { useLanguage } from "@/lib/i18n/context";
-import { getLocalizedField } from "@/lib/i18n/translations";
+import {
+  type Language,
+  getLocalizedField,
+  translations,
+} from "@/lib/i18n/translations";
+import { isOptimizableImageUrl } from "@/lib/seo/config";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -64,6 +70,7 @@ interface BookingFlowProps {
   barbers: PublicBarber[];
   services: PublicService[];
   barberServicesMap: Record<string, string[]>;
+  initialLang?: Language;
 }
 
 export function BookingFlow({
@@ -71,8 +78,11 @@ export function BookingFlow({
   barbers,
   services,
   barberServicesMap,
+  initialLang = "en",
 }: BookingFlowProps) {
-  const { lang, t } = useLanguage();
+  const { lang: ctxLang, isHydrated } = useLanguage();
+  const lang: Language = isHydrated ? ctxLang : initialLang;
+  const t = translations[lang] || translations.en;
   const searchParams = useSearchParams();
 
   // URL Params pre-selection
@@ -298,25 +308,41 @@ export function BookingFlow({
 
   return (
     <div className="mx-auto max-w-4xl w-full min-w-0 px-4 py-6 sm:px-6 sm:py-12 space-y-6 sm:space-y-10">
-      {/* 1. Header */}
-      <div className="flex flex-col xs:flex-row xs:items-center justify-between border-b border-white/10 pb-4 sm:pb-6 gap-3 min-w-0">
-        <div className="flex flex-col min-w-0">
-          <span className="font-serif tracking-[0.2em] uppercase text-base sm:text-lg font-medium text-foreground leading-none">
-            BARBOD
-          </span>
-          <span className="text-[10px] tracking-[0.15em] sm:tracking-[0.25em] uppercase text-muted-foreground font-sans mt-1 truncate">
-            BARBER ATELIER · {t.bookingTitle}
-          </span>
-        </div>
+      {/* 1. Breadcrumb & Header */}
+      <div className="space-y-3 border-b border-white/10 pb-4 sm:pb-6 min-w-0">
+        <nav aria-label="Breadcrumb" className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
+          <ol className="flex items-center gap-2">
+            <li>
+              <Link href="/" className="hover:text-primary transition-colors">
+                {lang === "hu" ? "Főoldal" : "Home"}
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page" className="text-primary">
+              {t.bookingTitle}
+            </li>
+          </ol>
+        </nav>
 
-        <Link
-          href="/"
-          className="text-xs uppercase tracking-widest font-semibold text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5 py-1 px-2.5 rounded-md hover:bg-white/5 shrink-0 self-start xs:self-auto"
-        >
-          <ArrowLeft className="size-3.5" />
-          <span className="hidden xs:inline">{lang === "hu" ? "Vissza a weboldalra" : "Return to website"}</span>
-          <span className="xs:hidden">{lang === "hu" ? "Vissza" : "Back"}</span>
-        </Link>
+        <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-3 min-w-0">
+          <div className="flex flex-col min-w-0">
+            <h1 className="font-serif tracking-[0.14em] sm:tracking-[0.2em] uppercase text-lg sm:text-xl font-medium text-foreground leading-none">
+              {business.name || "BARBOD BARBER"} — {t.bookingTitle}
+            </h1>
+            <p className="text-[10px] tracking-[0.15em] sm:tracking-[0.25em] uppercase text-muted-foreground font-sans mt-1.5 truncate">
+              BUDAPEST BARBER ATELIER{business.address?.trim() ? ` · ${business.address.trim()}` : ""}
+            </p>
+          </div>
+
+          <Link
+            href="/"
+            className="text-xs uppercase tracking-widest font-semibold text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5 py-1 px-2.5 rounded-md hover:bg-white/5 shrink-0 self-start xs:self-auto"
+          >
+            <ArrowLeft className="size-3.5" />
+            <span className="hidden xs:inline">{lang === "hu" ? "Vissza a weboldalra" : "Return to website"}</span>
+            <span className="xs:hidden">{lang === "hu" ? "Vissza" : "Back"}</span>
+          </Link>
+        </div>
       </div>
 
       {/* 2. Responsive Progress Indicator */}
@@ -403,11 +429,13 @@ export function BookingFlow({
                   <div className="flex items-start gap-4">
                     <div className="relative size-14 sm:size-16 shrink-0 rounded-full overflow-hidden border border-white/15 bg-white/5 flex items-center justify-center">
                       {barber.profile_photo_url ? (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
+                        <Image
                           src={barber.profile_photo_url}
-                          alt={barber.name}
-                          className="size-full object-cover"
+                          alt={`${barber.name} — barber at ${business.name}`}
+                          fill
+                          sizes="64px"
+                          unoptimized={!isOptimizableImageUrl(barber.profile_photo_url)}
+                          className="object-cover"
                         />
                       ) : (
                         <User className="size-7 text-primary/70" />
@@ -913,7 +941,7 @@ export function BookingFlow({
                 <span className="eyebrow block text-[10px]">{t.address || (lang === "hu" ? "CÍM / HELYSZÍN" : "STUDIO LOCATION")}</span>
                 <span className="font-medium text-foreground flex items-center gap-2">
                   <MapPin className="size-4 text-primary shrink-0" />
-                  {business.address?.trim() || DEMO_SERVICES[0] ? (business.address?.trim() || "Budapest, Hungary") : "Budapest, Hungary"}
+                  {business.address?.trim() || "Budapest, Hungary"}
                 </span>
               </div>
             </div>
@@ -968,9 +996,9 @@ export function BookingFlow({
               <CheckCircle2 className="size-12" />
             </div>
             <Badge variant="warning" className="px-3 py-1 text-xs">{t.statusBadgePending}</Badge>
-            <h1 className="text-3xl sm:text-4xl font-normal text-foreground font-serif">
+            <h2 className="text-3xl sm:text-4xl font-normal text-foreground font-serif">
               {t.successHeadline}
-            </h1>
+            </h2>
             <p className="text-sm text-muted-foreground leading-relaxed max-w-md font-light">
               {t.successMessage}
             </p>

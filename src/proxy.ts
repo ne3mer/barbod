@@ -9,9 +9,10 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Match all paths except static assets and images.
-     * Session refresh must run for admin auth cookies.
+     * Only run auth session refresh on admin and auth routes.
+     * Public marketing, booking, and SEO routes stay fast with zero auth middleware overhead.
      */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/admin/:path*",
+    "/auth/:path*",
   ],
 };
