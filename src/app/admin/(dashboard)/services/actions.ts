@@ -60,6 +60,8 @@ export async function createServiceAction(data: ServiceFormData) {
 
   revalidatePath("/admin/services");
   revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath("/book");
   return { success: true };
 }
 
@@ -117,6 +119,8 @@ export async function updateServiceAction(
 
   revalidatePath("/admin/services");
   revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath("/book");
   return { success: true };
 }
 
@@ -147,6 +151,8 @@ export async function deleteServiceAction(id: string) {
 
   revalidatePath("/admin/services");
   revalidatePath("/admin");
+  revalidatePath("/");
+  revalidatePath("/book");
   return { success: true };
 }
 
@@ -171,5 +177,7 @@ export async function reorderServicesAction(orderedIds: string[]) {
   await Promise.all(updates);
 
   revalidatePath("/admin/services");
+  revalidatePath("/");
+  revalidatePath("/book");
   return { success: true };
 }

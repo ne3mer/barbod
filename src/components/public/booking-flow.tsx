@@ -32,6 +32,7 @@ import {
   createPublicBookingAction,
 } from "@/app/(site)/book/actions";
 import { DEMO_SERVICES } from "@/lib/config/demo-content";
+import { formatDualPrice } from "@/lib/pricing";
 
 function getServiceCategory(svc: PublicService): string {
   const match = DEMO_SERVICES.find(
@@ -123,15 +124,6 @@ export function BookingFlow({
 
   // Category filter state for Step 2
   const [selectedCategory, setSelectedCategory] = React.useState<string>("all");
-
-  // Dual pricing calculation helper
-  const formatDualPrice = React.useCallback((eur: number) => {
-    const huf = Math.round((eur * 395) / 500) * 500;
-    return {
-      eur: `€${eur}`,
-      huf: `${new Intl.NumberFormat("hu-HU").format(huf)} HUF`,
-    };
-  }, []);
 
   // Upcoming 7 days quick chips
   const upcomingDays = React.useMemo(() => {
@@ -541,7 +533,7 @@ export function BookingFlow({
                 const desc = getLocalizedField(svc, "description", lang);
                 const isSelected = selectedService?.id === svc.id;
                 const category = getServiceCategory(svc);
-                const { eur, huf } = formatDualPrice(svc.price);
+                const { primary, secondary } = formatDualPrice(svc.price, svc.currency);
                 const indexStr = String(idx + 1).padStart(2, "0");
 
                 return (
@@ -582,9 +574,9 @@ export function BookingFlow({
                           {svc.duration_minutes} {t.duration}
                         </div>
                         <div className="text-base font-sans font-bold text-primary mt-0.5">
-                          {eur}
+                          {primary}
                           <span className="text-xs font-mono font-normal text-muted-foreground ml-1.5">
-                            · {huf}
+                            · {secondary}
                           </span>
                         </div>
                       </div>
@@ -619,7 +611,7 @@ export function BookingFlow({
               <div>
                 <span className="eyebrow block text-[10px]">{t.selectedServiceLabel}</span>
                 <p className="text-sm font-serif text-foreground font-medium">
-                  {getLocalizedField(selectedService, "name", lang)} ({selectedService.duration_minutes}m · {formatDualPrice(selectedService.price).eur})
+                  {getLocalizedField(selectedService, "name", lang)} ({selectedService.duration_minutes}m · {formatDualPrice(selectedService.price, selectedService.currency).primary})
                 </p>
               </div>
             </div>
@@ -868,10 +860,10 @@ export function BookingFlow({
               </div>
               <div className="text-right">
                 <span className="text-2xl font-bold font-sans text-primary">
-                  {formatDualPrice(selectedService.price).eur}
+                  {formatDualPrice(selectedService.price, selectedService.currency).primary}
                 </span>
                 <span className="block text-xs font-mono text-muted-foreground mt-0.5">
-                  {formatDualPrice(selectedService.price).huf}
+                  {formatDualPrice(selectedService.price, selectedService.currency).secondary}
                 </span>
               </div>
             </div>
@@ -1029,9 +1021,9 @@ export function BookingFlow({
             <div className="flex justify-between text-sm py-1">
               <span className="text-muted-foreground">{t.priceLabel}:</span>
               <span className="font-bold text-primary font-sans text-base">
-                €{confirmedBooking.price}
+                {formatDualPrice(confirmedBooking.price, confirmedBooking.currency).primary}
                 <span className="text-xs font-mono font-normal text-muted-foreground ml-1.5">
-                  · {formatDualPrice(confirmedBooking.price).huf}
+                  · {formatDualPrice(confirmedBooking.price, confirmedBooking.currency).secondary}
                 </span>
               </span>
             </div>

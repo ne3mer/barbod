@@ -36,6 +36,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DEMO_BUSINESS, DEMO_SERVICES } from "@/lib/config/demo-content";
+import { formatDualPrice } from "@/lib/pricing";
 
 interface PublicHomeProps {
   business: PublicBusiness;
@@ -384,9 +385,7 @@ export function PublicHome({
             const name = getLocalizedField(svc, "name", lang);
             const desc = getLocalizedField(svc, "description", lang);
             const indexStr = String(idx + 1).padStart(2, "0");
-            const priceEur = svc.price;
-            // Approximate HUF conversion for dual realistic display
-            const priceHuf = Math.round(priceEur * 395 / 500) * 500;
+            const { primary, secondary } = formatDualPrice(svc.price, svc.currency);
 
             const isPopular =
               svc.name_en.toLowerCase().includes("signature") ||
@@ -429,9 +428,9 @@ export function PublicHome({
                       <span>{svc.duration_minutes} {t.duration}</span>
                     </div>
                     <div className="text-lg font-sans font-bold text-primary mt-0.5">
-                      €{priceEur}
+                      {primary}
                       <span className="text-xs font-mono font-normal text-muted-foreground ml-1.5">
-                        · {new Intl.NumberFormat("hu-HU").format(priceHuf)} HUF
+                        · {secondary}
                       </span>
                     </div>
                   </div>
