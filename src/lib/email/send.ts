@@ -1,7 +1,12 @@
 if (typeof window !== 'undefined') {
   throw new Error('This module can only be executed on the server.');
 }
-import { getResendClient, getEmailFromAddress, getEmailReplyToAddress } from './resend';
+import {
+  getResendClient,
+  getEmailFromAddress,
+  getEmailReplyToAddress,
+  getEmailBccAddresses,
+} from './resend';
 import type {
   NotificationType,
   EmailLocale,
@@ -92,10 +97,12 @@ export async function sendNotificationEmail({
 
     const from = getEmailFromAddress();
     const replyTo = getEmailReplyToAddress();
+    const bcc = getEmailBccAddresses(to);
 
     const { data, error } = await resend.emails.send({
       from,
       to,
+      ...(bcc.length > 0 ? { bcc } : {}),
       replyTo,
       subject: emailContent.subject,
       html: emailContent.html,

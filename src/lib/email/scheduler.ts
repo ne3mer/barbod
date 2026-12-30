@@ -2,6 +2,7 @@ if (typeof window !== 'undefined') {
   throw new Error('This module can only be executed on the server.');
 }
 import { createAdminClient } from '@/lib/supabase/admin';
+import { getEmailBccAddresses } from './resend';
 import { utcToBudapestParts, budapestDateTimeToUtc } from '@/lib/utils/dates';
 import type { NotificationType, EmailLocale } from './types';
 import type { Database } from '@/types/database';
@@ -45,6 +46,7 @@ async function getAppointmentContext(appointmentId: string, customClient?: unkno
         name,
         address,
         phone,
+        email,
         owner_id
       )
     `)
@@ -70,6 +72,11 @@ async function getAppointmentContext(appointmentId: string, customClient?: unkno
         barberEmail = authUser.user.email;
       }
     }
+  }
+
+  // Fallback to business contact email or default notification copy email if barber has no auth account
+  if (!barberEmail) {
+    barberEmail = rawBusiness?.email?.trim() || getEmailBccAddresses()[0] || null;
   }
 
   return {
